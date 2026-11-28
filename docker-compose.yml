@@ -1,26 +1,38 @@
-version: '3.8'
 services:
   db:
-    image: postgres:15
+    image: postgres:15-alpine
+    container_name: worketa-db-local
     environment:
       POSTGRES_USER: worketa
       POSTGRES_PASSWORD: worketa
       POSTGRES_DB: worketa
     ports:
-      - '5432:5432'
+      - "5433:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U worketa -d worketa"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
   app:
     build: .
+    container_name: worketa-api-local
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     environment:
+      SPRING_PROFILES_ACTIVE: local
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/worketa
       SPRING_DATASOURCE_USERNAME: worketa
       SPRING_DATASOURCE_PASSWORD: worketa
+      DB_URL: jdbc:postgresql://db:5432/worketa
+      DB_USER: worketa
+      DB_PASS: worketa
+      JWT_SECRET: local_test_secret_key_at_least_32_chars_long
     ports:
-      - '8080:8080'
+      - "8080:8080"
 
 volumes:
   db-data:

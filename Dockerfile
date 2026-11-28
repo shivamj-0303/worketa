@@ -42,4 +42,6 @@ ENV JAVA_OPTS="-XX:+UseG1GC \
 -XX:+HeapDumpOnOutOfMemoryError \
 -XX:HeapDumpPath=/var/log/worketa/heap-dump.hprof"
 
-ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -Dspring.profiles.active=prod -jar /app/worketa.jar"]
+# Replace your current ENTRYPOINT with:
+ENV SPRING_PROFILES_ACTIVE=prod
+ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar /app/worketa.jar"]

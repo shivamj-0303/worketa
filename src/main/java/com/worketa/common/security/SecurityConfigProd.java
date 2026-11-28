@@ -3,6 +3,7 @@ package com.worketa.common.security;
 import java.util.Arrays;
 
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
@@ -35,6 +36,7 @@ public class SecurityConfigProd {
     private final JwtTokenProvider jwtTokenProvider;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final RateLimitingFilter rateLimitingFilter;
+        private final AppVersionFilter appVersionFilter;
     private final SecureAuthenticationEntryPoint authenticationEntryPoint;
     private final SecureAccessDeniedHandler accessDeniedHandler;
 
@@ -42,15 +44,25 @@ public class SecurityConfigProd {
             JwtTokenProvider jwtTokenProvider,
             JwtAuthenticationFilter jwtAuthenticationFilter,
             RateLimitingFilter rateLimitingFilter,
+            AppVersionFilter appVersionFilter,
             SecureAuthenticationEntryPoint authenticationEntryPoint,
             SecureAccessDeniedHandler accessDeniedHandler
     ) {
         this.jwtTokenProvider = jwtTokenProvider;
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.rateLimitingFilter = rateLimitingFilter;
+        this.appVersionFilter = appVersionFilter;
         this.authenticationEntryPoint = authenticationEntryPoint;
         this.accessDeniedHandler = accessDeniedHandler;
     }
+
+        @Bean
+        public FilterRegistrationBean<AppVersionFilter> appVersionFilterRegistration() {
+                FilterRegistrationBean<AppVersionFilter> registration =
+                                new FilterRegistrationBean<>(appVersionFilter);
+                registration.setEnabled(false);
+                return registration;
+        }
 
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
@@ -77,12 +89,15 @@ public class SecurityConfigProd {
                 HttpHeaders.ACCEPT,
                 "X-Requested-With",
                 "X-Correlation-ID",
-                "X-Request-ID"
+                "X-Request-ID",
+                "X-App-Version"
         ));
 
         config.setExposedHeaders(Arrays.asList(
                 HttpHeaders.AUTHORIZATION,
-                "X-Correlation-ID"
+                "X-Correlation-ID",
+                "X-Min-App-Version",
+                "X-App-Update-Url"
         ));
 
         config.setAllowCredentials(true);
@@ -119,6 +134,8 @@ public class SecurityConfigProd {
             )
 
             .authorizeHttpRequests(auth -> auth
+
+                    .requestMatchers(HttpMethod.GET, "/api/app-version").permitAll()
 
                     .requestMatchers("/api/v1/health").permitAll()
 
@@ -161,6 +178,11 @@ public class SecurityConfigProd {
             .addFilterBefore(
                     rateLimitingFilter,
                     UsernamePasswordAuthenticationFilter.class
+            )
+
+            .addFilterBefore(
+                    appVersionFilter,
+                    RateLimitingFilter.class
             )
 
             .addFilterBefore(
